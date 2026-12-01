@@ -80,6 +80,7 @@ const platformSDKMock = {
   listShareTokens: vi.fn(),
   getShareToken: vi.fn(),
   revokeShareToken: vi.fn(),
+  listMyPolicies: vi.fn(),
   downloadArtifact: vi.fn(),
   downloadArtifactStream: vi.fn(),
 } satisfies PlatformSDK;

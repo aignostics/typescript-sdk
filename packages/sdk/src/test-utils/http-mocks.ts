@@ -15,6 +15,7 @@ import type {
   OutputArtifact,
   CustomMetadataUpdateResponse,
   GrantReadResponse,
+  MePolicyResponse,
   ShareTokenCreateResponse,
   ShareTokenReadResponse,
 } from '../generated/index.js';
@@ -177,6 +178,15 @@ const grantFactory = Factory.define<GrantReadResponse>(() => ({
   revoked: false,
 }));
 
+const mePolicyFactory = Factory.define<MePolicyResponse>(() => ({
+  policy_type_id: faker.helpers.arrayElement(['monthly_slides', 'total_slides']),
+  description: faker.lorem.sentence(),
+  value: faker.number.int({ min: 50, max: 100 }),
+  subject: faker.helpers.arrayElement(['platform', 'organization', 'user']),
+  used: faker.number.int({ min: 0, max: 50 }),
+  remaining: faker.number.int({ min: 0, max: 50 }),
+}));
+
 const shareTokenCreateResponseFactory = Factory.define<ShareTokenCreateResponse>(() => ({
   share_token_id: faker.string.uuid(),
   share_token: faker.string.alphanumeric(32),
@@ -240,6 +250,9 @@ export const mockResponses = {
   // Mock share tokens list response
   shareTokensSuccess: shareTokenReadResponseFactory.buildList(2),
 
+  // Mock policies of the current user
+  mePoliciesSuccess: mePolicyFactory.buildList(2),
+
   // Mock error response
   error: {
     error: 'Not Found',
@@ -272,6 +285,7 @@ export const factories = {
   outputArtifact: outputArtifactFactory,
   customMetadataUpdateResponse: customMetadataUpdateResponseFactory,
   grant: grantFactory,
+  mePolicy: mePolicyFactory,
   shareTokenCreateResponse: shareTokenCreateResponseFactory,
   shareTokenReadResponse: shareTokenReadResponseFactory,
 };
@@ -347,6 +361,9 @@ export const handlers = {
     }),
     http.delete('*/v1/access/share-tokens/:shareTokenId', () => {
       return HttpResponse.json(mockResponses.shareTokenSuccess, { status: 200 });
+    }),
+    http.get('*/v1/me/policies', () => {
+      return HttpResponse.json(mockResponses.mePoliciesSuccess, { status: 200 });
     }),
   ],
 
@@ -452,6 +469,9 @@ export const handlers = {
     http.delete('*/v1/access/share-tokens/:shareTokenId', () => {
       return HttpResponse.json(mockResponses.error, { status: 404 });
     }),
+    http.get('*/v1/me/policies', () => {
+      return HttpResponse.json(mockResponses.error, { status: 404 });
+    }),
   ],
 
   validationError: [
@@ -516,6 +536,9 @@ export const handlers = {
       return HttpResponse.json(mockResponses.validationError, { status: 422 });
     }),
     http.delete('*/v1/access/share-tokens/:shareTokenId', () => {
+      return HttpResponse.json(mockResponses.validationError, { status: 422 });
+    }),
+    http.get('*/v1/me/policies', () => {
       return HttpResponse.json(mockResponses.validationError, { status: 422 });
     }),
   ],
@@ -584,6 +607,9 @@ export const handlers = {
     http.delete('*/v1/access/share-tokens/:shareTokenId', () => {
       return HttpResponse.json(mockResponses.error, { status: 500 });
     }),
+    http.get('*/v1/me/policies', () => {
+      return HttpResponse.json(mockResponses.error, { status: 500 });
+    }),
   ],
 
   // Network error (connection failure)
@@ -649,6 +675,9 @@ export const handlers = {
       return HttpResponse.error();
     }),
     http.delete('*/v1/access/share-tokens/:shareTokenId', () => {
+      return HttpResponse.error();
+    }),
+    http.get('*/v1/me/policies', () => {
       return HttpResponse.error();
     }),
   ],

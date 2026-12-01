@@ -9,6 +9,7 @@ import {
   ItemResultReadResponse,
   ItemState,
   ItemTerminationReason,
+  MePolicyResponse,
   PublicApi,
   ResourceType,
   RunCreationRequest,
@@ -207,6 +208,7 @@ export interface PlatformSDK {
   }): Promise<ShareTokenReadResponse[]>;
   getShareToken(shareTokenId: string): Promise<ShareTokenReadResponse>;
   revokeShareToken(shareTokenId: string): Promise<ShareTokenReadResponse>;
+  listMyPolicies(options?: { applicationId?: string }): Promise<MePolicyResponse[]>;
 }
 /**
  * Main SDK class for interacting with the Aignostics Platform
@@ -1258,6 +1260,32 @@ export class PlatformSDKHttp implements PlatformSDK {
       const response = await client.revokeShareTokenV1AccessShareTokensShareTokenIdDelete({
         shareTokenId,
       });
+      return response.data;
+    } catch (error) {
+      handleRequestError(error);
+    }
+  }
+
+  /**
+   * List the policies that apply to the current user, optionally limited to one application
+   *
+   * @param options - Optional filter by application ID
+   * @returns A promise that resolves to an array of the policies that apply to the current user
+   * @throws {Error} If the request fails due to network issues, authentication problems, or API errors
+   *
+   * @example
+   * ```typescript
+   * const sdk = new PlatformSDKHttp({ tokenProvider: () => 'your-token' });
+   *
+   * const policies = await sdk.listMyPolicies({ applicationId: 'he-tme' });
+   * ```
+   */
+  async listMyPolicies({ applicationId }: { applicationId?: string } = {}): Promise<
+    MePolicyResponse[]
+  > {
+    const client = await this.#getClient();
+    try {
+      const response = await client.getMePoliciesV1MePoliciesGet({ applicationId });
       return response.data;
     } catch (error) {
       handleRequestError(error);
