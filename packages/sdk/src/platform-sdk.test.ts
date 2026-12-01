@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { isAxiosError, type AxiosError } from 'axios';
 import { PlatformSDKHttp, type TokenProvider } from './platform-sdk.js';
 import { APIError, AuthenticationError } from './errors.js';
-import { setMockScenario, server } from './test-utils/http-mocks.js';
+import { mockResponses, setMockScenario, server } from './test-utils/http-mocks.js';
 import { ItemState, ItemTerminationReason } from './generated/api.js';
 
 describe('PlatformSDK', () => {
@@ -994,6 +994,49 @@ describe('PlatformSDK', () => {
       setMockScenario('notFoundError');
 
       await expect(sdk.revokeShareToken('share-token-123')).rejects.toThrow(APIError);
+    });
+  });
+
+  describe('my policies', () => {
+    const captureRequestUrls = (): URL[] => {
+      const urls: URL[] = [];
+      server.use(
+        http.get('*/v1/me/policies', ({ request }) => {
+          urls.push(new URL(request.url));
+        })
+      );
+      return urls;
+    };
+
+    beforeEach(() => {
+      mockTokenProvider.mockResolvedValue('mocked-token');
+    });
+
+    it('should list the policies of the current user without options', async () => {
+      setMockScenario('success');
+      const urls = captureRequestUrls();
+
+      const result = await sdk.listMyPolicies();
+
+      expect(result).toEqual(mockResponses.mePoliciesSuccess);
+      expect(urls).toHaveLength(1);
+      expect(urls[0]?.searchParams.has('application_id')).toBe(false);
+    });
+
+    it('should send the application ID as application_id', async () => {
+      setMockScenario('success');
+      const urls = captureRequestUrls();
+
+      await sdk.listMyPolicies({ applicationId: 'app-123' });
+
+      expect(urls).toHaveLength(1);
+      expect(urls[0]?.searchParams.get('application_id')).toBe('app-123');
+    });
+
+    it('should handle list my policies failure', async () => {
+      setMockScenario('internalServerError');
+
+      await expect(sdk.listMyPolicies()).rejects.toThrow(APIError);
     });
   });
 });
