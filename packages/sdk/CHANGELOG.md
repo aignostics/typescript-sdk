@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.10.0](https://github.com/aignostics/typescript-sdk/compare/sdk-v3.9.1...sdk-v3.10.0) (2026-12-03)
+
+
+### Features
+
+* **sdk:** add listMyPolicies for the policies of the current user ([#222](https://github.com/aignostics/typescript-sdk/issues/222)) ([4485bc6](https://github.com/aignostics/typescript-sdk/commit/4485bc6424b83f2b35299a81c18b8ed0926aebe3))
+
 ## [3.9.1](https://github.com/aignostics/typescript-sdk/compare/sdk-v3.9.0...sdk-v3.9.1) (2026-11-19)
 
 
