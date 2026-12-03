@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.0](https://github.com/aignostics/typescript-sdk/compare/cli-v4.1.1...cli-v4.2.0) (2026-12-03)
+
+
+### Features
+
+* **sdk:** add listMyPolicies for the policies of the current user ([#222](https://github.com/aignostics/typescript-sdk/issues/222)) ([4485bc6](https://github.com/aignostics/typescript-sdk/commit/4485bc6424b83f2b35299a81c18b8ed0926aebe3))
+
 ## [4.1.1](https://github.com/aignostics/typescript-sdk/compare/cli-v4.1.0...cli-v4.1.1) (2026-11-19)
 
 

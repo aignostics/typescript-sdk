@@ -1,6 +1,6 @@
 {
   "name": "@aignostics/cli",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "description": "CLI for Aignostics",
   "type": "module",
   "main": "./dist/index.cjs",
