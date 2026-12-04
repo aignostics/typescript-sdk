@@ -3,7 +3,7 @@
   "info": {
     "title": "Aignostics Platform API",
     "description": "\nThe Aignostics Platform is a cloud-based service that enables organizations to access advanced computational pathology applications through a secure API.  The platform provides standardized access to Aignostics' portfolio of computational pathology solutions, with HETA serving as an example of the available API endpoints. \n\nTo begin using the platform, your organization must first be registered by our business support team. If you don't have an account yet, please contact your account manager or email support@aignostics.com to get started. \n\nMore information about our applications can be found on [https://platform.aignostics.com](https://platform.aignostics.com).\n\n**How to authorize and test API endpoints:**\n\n1. Click the \"Authorize\" button in the right corner below\n3. Click \"Authorize\" button in the dialog to log in with your Aignostics Platform credentials\n4. After successful login, you'll be redirected back and can use \"Try it out\" on any endpoint\n\n**Note**: You only need to authorize once per session. The lock icons next to endpoints will show green when authorized.\n\n",
-    "version": "1.10.2"
+    "version": "1.11.0"
   },
   "servers": [
     {
@@ -31,6 +31,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 10000,
               "minimum": 1,
               "default": 1,
               "title": "Page"
@@ -464,7 +465,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -486,7 +489,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -508,7 +513,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -580,6 +587,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 10000,
               "minimum": 1,
               "default": 1,
               "title": "Page"
@@ -604,7 +612,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -626,7 +636,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -648,7 +660,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -716,7 +730,7 @@
           "Public"
         ],
         "summary": "Initiate Run",
-        "description": "This endpoint initiates a processing run for a selected application and version, and returns a\n`run_id` for tracking purposes.\n\nItem processing occurs asynchronously, allowing you to retrieve results for individual items as\nsoon as they complete processing. The system typically processes items in batches.\n\n### Payload\n\nThe payload includes `application_id`, optional `version_number`, and `items` base fields.\n\n`application_id` is the unique identifier for the application.\n`version_number` is the semantic version to use. If not provided, the latest version available to\nyou will be used.\n\n`items` includes the list of the items to process (slides, in case of the HETA\napplication). Every item has a set of standard fields defined by the API, plus\n`input_artifacts[].metadata`, whose shape is defined by the chosen application version.\n\nBelow is an example payload for initiating an HETA (`he-tme`) run:\n\n```json\n{\n  \"application_id\": \"he-tme\",\n  \"items\": [\n    {\n      \"external_id\": \"slide_1\",\n      \"custom_metadata\": {\n        \"case\": \"abc\"\n      },\n      \"input_artifacts\": [\n        {\n          \"name\": \"whole_slide_image\",\n          \"download_url\": \"https://example-bucket.s3.amazonaws.com/slide1.tiff?signature=...\",\n          \"metadata\": {\n            \"checksum_base64_crc32c\": \"64RKKA==\",\n            \"staining_method\": \"H&E\",\n            \"specimen\": {\n              \"disease\": \"LUNG_CANCER\",\n              \"tissue\": \"LUNG\"\n            },\n            \"media_type\": \"image/tiff\",\n            \"width_px\": 136223,\n            \"height_px\": 87761,\n            \"resolution_mpp\": 0.2628238\n          }\n        }\n      ]\n    }\n  ]\n}\n```\n\n> **The example above is a snapshot, not a contract.** Applications are released independently of\n> this API, so the `input_artifacts[].metadata` shape shown here may lag behind the version you are\n> running. The authoritative schema for a version is always `input_artifacts[].metadata_schema`\n> from `GET /v1/applications/{application_id}/versions/{version}`. That schema rejects unknown\n> properties, so a stale field name will fail validation with `400`.\n\n| Parameter | Description |\n| :---- | :---- |\n| `application_id` **required** | Unique ID for the application |\n| `version_number` optional | Semantic version of the application. If not provided, the latest version available to you will be used |\n| `items` **required** | List of submitted items, i.e. whole slide images (WSIs), with the parameters described below |\n| `external_id` **required** | Unique WSI name or ID for easy reference to items, provided by the caller. Must be unique across all items of the run |\n| `custom_metadata` optional | Free-form JSON stored verbatim alongside the run or item. Not processed or validated by the platform, and not application-specific |\n| `input_artifacts` **required** | List of provided artifacts for a WSI. HETA receives 1 artifact per slide (the slide itself); other applications may take more, e.g. a slide plus a segmentation map |\n| `name` **required** | Name of the artifact as declared by the application version. HETA accepts only `\"whole_slide_image\"` |\n| `download_url` **required** | Signed URL to the input file in S3 or GCS. Must use `https`, name a public host, and carry no user info. May contain only the characters `A-Za-z0-9` and `-._~%/?&=:+`. Should be valid for at least 6 days |\n\nThe remaining fields below live inside `input_artifacts[].metadata` and are governed by the\napplication version's `metadata_schema`. The following applies to HETA:\n\n| Metadata field | Description |\n| :---- | :---- |\n| `checksum_base64_crc32c` **required** | Base64-encoded big-endian CRC32C checksum of the WSI image. Must match `^[A-Za-z0-9+/]{6}==$` |\n| `staining_method` **required** | WSI stain bio-marker; HETA supports only `\"H&E\"` |\n| `specimen.disease` **required** | One of `BREAST_CANCER`, `LUNG_CANCER`, `COLORECTAL_CANCER`, `BLADDER_CANCER`, `LIVER_CANCER`, `PROSTATE_CANCER`, `PANCREATIC_CANCER`, `STOMACH_CANCER`, `OVARIAN_CANCER`, or `OTHER` |\n| `specimen.tissue` optional | Tissue of origin. Allowed values depend on `disease`; defaults to `OTHER` when omitted |\n| `media_type` optional | Media format of the WSI: `image/tiff` (.tiff/.tif), `application/dicom` (DICOM), `application/zip` (zipped DICOM), or `application/octet-stream` (.svs) |\n| `resolution_mpp` optional | Resolution of the WSI in micrometers per pixel |\n| `width_px` optional | Number of pixels of the WSI in the X dimension |\n| `height_px` optional | Number of pixels of the WSI in the Y dimension |\n\n### Response\n\nThe endpoint returns the run UUID. After that, the job is scheduled for execution in the\nbackground.\n\nTo check the status of the run, call `GET /v1/runs/{run_id}` with the returned run UUID.\n\n### Rejection\n\nBeyond authentication, authorization, and malformed-input errors, the request is rejected with\n`402 Payment Required` when a quota limit would be exceeded. See the quota documentation for\ndetails. It is rejected with `422` when a `download_url` host resolves to an address that is not\npublic, or when the items use more than 10 distinct `download_url` hosts. It is also rejected with\n`422` when a `download_url` contains a character outside `A-Za-z0-9` and `-._~%/?&=:+`, or when\n`input_artifacts[].metadata.checksum_base64_crc32c` does not match `^[A-Za-z0-9+/]{6}==$`.",
+        "description": "This endpoint initiates a processing run for a selected application and version, and returns a\n`run_id` for tracking purposes.\n\nItem processing occurs asynchronously, allowing you to retrieve results for individual items as\nsoon as they complete processing. The system typically processes items in batches.\n\n### Payload\n\nThe payload includes `application_id`, optional `version_number`, and `items` base fields.\n\n`application_id` is the unique identifier for the application.\n`version_number` is the semantic version to use. If not provided, the latest version available to\nyou will be used.\n\n`items` includes the list of the items to process (slides, in case of the HETA\napplication). Every item has a set of standard fields defined by the API, plus\n`input_artifacts[].metadata`, whose shape is defined by the chosen application version.\n\nBelow is an example payload for initiating an HETA (`he-tme`) run:\n\n```json\n{\n  \"application_id\": \"he-tme\",\n  \"items\": [\n    {\n      \"external_id\": \"slide_1\",\n      \"custom_metadata\": {\n        \"case\": \"abc\"\n      },\n      \"input_artifacts\": [\n        {\n          \"name\": \"whole_slide_image\",\n          \"download_url\": \"https://example-bucket.s3.amazonaws.com/slide1.tiff?signature=...\",\n          \"metadata\": {\n            \"checksum_base64_crc32c\": \"64RKKA==\",\n            \"staining_method\": \"H&E\",\n            \"specimen\": {\n              \"disease\": \"LUNG_CANCER\",\n              \"tissue\": \"LUNG\"\n            },\n            \"media_type\": \"image/tiff\",\n            \"width_px\": 136223,\n            \"height_px\": 87761,\n            \"resolution_mpp\": 0.2628238\n          }\n        }\n      ]\n    }\n  ]\n}\n```\n\n> **The example above is a snapshot, not a contract.** Applications are released independently of\n> this API, so the `input_artifacts[].metadata` shape shown here may lag behind the version you are\n> running. The authoritative schema for a version is always `input_artifacts[].metadata_schema`\n> from `GET /v1/applications/{application_id}/versions/{version}`. That schema rejects unknown\n> properties, so a stale field name will fail validation with `400`.\n\n| Parameter | Description |\n| :---- | :---- |\n| `application_id` **required** | Unique ID for the application |\n| `version_number` optional | Semantic version of the application. If not provided, the latest version available to you will be used |\n| `items` **required** | List of submitted items, i.e. whole slide images (WSIs), with the parameters described below |\n| `external_id` **required** | Unique WSI name or ID for easy reference to items, provided by the caller. Must be unique across all items of the run |\n| `custom_metadata` optional | Free-form JSON stored verbatim alongside the run or item. Not processed or validated by the platform, and not application-specific. Exception: if the `scheduling` field omits them, the platform reads `sdk.scheduling.due_date` and `sdk.scheduling.deadline` one time, at run creation (deprecated) |\n| `input_artifacts` **required** | List of provided artifacts for a WSI. Each input artifact that the application version declares must occur exactly once |\n| `name` **required** | Name of the artifact as declared by the application version. HETA accepts only `\"whole_slide_image\"` |\n| `download_url` **required** | Signed URL to the input file in S3 or GCS. Must use `https`, name a public host, and carry no user info. May contain only the characters `A-Za-z0-9` and `-._~%/?&=:+`. Should be valid for at least 6 days |\n\nThe remaining fields below live inside `input_artifacts[].metadata` and are governed by the\napplication version's `metadata_schema`. The following applies to HETA:\n\n| Metadata field | Description |\n| :---- | :---- |\n| `checksum_base64_crc32c` **required** | Base64-encoded big-endian CRC32C checksum of the WSI image. Must match `^[A-Za-z0-9+/]{6}==$` |\n| `staining_method` **required** | WSI stain bio-marker; HETA supports only `\"H&E\"` |\n| `specimen.disease` **required** | One of `BREAST_CANCER`, `LUNG_CANCER`, `COLORECTAL_CANCER`, `BLADDER_CANCER`, `LIVER_CANCER`, `PROSTATE_CANCER`, `PANCREATIC_CANCER`, `STOMACH_CANCER`, `OVARIAN_CANCER`, or `OTHER` |\n| `specimen.tissue` optional | Tissue of origin. Allowed values depend on `disease`; defaults to `OTHER` when omitted |\n| `media_type` optional | Media format of the WSI: `image/tiff` (.tiff/.tif), `application/dicom` (DICOM), `application/zip` (zipped DICOM), or `application/octet-stream` (.svs) |\n| `resolution_mpp` optional | Resolution of the WSI in micrometers per pixel |\n| `width_px` optional | Number of pixels of the WSI in the X dimension |\n| `height_px` optional | Number of pixels of the WSI in the Y dimension |\n\n### Response\n\nThe endpoint returns the run UUID. After that, the job is scheduled for execution in the\nbackground.\n\nTo check the status of the run, call `GET /v1/runs/{run_id}` with the returned run UUID.\n\n### Rejection\n\nBeyond authentication, authorization, and malformed-input errors, the request is rejected with\n`402 Payment Required` when a quota limit would be exceeded. See the quota documentation for\ndetails. It is rejected with `413` when the request body is larger than 20 MB. It is rejected\nwith `422` when a `download_url` host resolves to an address that is not\npublic, or when the items use more than 10 distinct `download_url` hosts. It is also rejected with\n`422` when a `download_url` contains a character outside `A-Za-z0-9` and `-._~%/?&=:+`, or when\n`input_artifacts[].metadata.checksum_base64_crc32c` does not match `^[A-Za-z0-9+/]{6}==$`.",
         "operationId": "create_run_v1_runs_post",
         "security": [
           {
@@ -755,6 +769,12 @@
           },
           "403": {
             "description": "Forbidden - You don't have permission to create this run"
+          },
+          "413": {
+            "description": "Content Too Large - The request body is above 20 MB"
+          },
+          "503": {
+            "description": "Service Unavailable - The DNS lookup of a download_url host failed or timed out. Retry after the time in the `Retry-After` header"
           },
           "422": {
             "description": "Validation Error",
@@ -802,7 +822,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -887,7 +909,7 @@
             "description": "Forbidden - You don't have permission to cancel this run"
           },
           "409": {
-            "description": "Conflict - The Run is already cancelled"
+            "description": "Conflict - The Run has already terminated"
           },
           "422": {
             "description": "Validation Error",
@@ -935,7 +957,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -957,7 +981,8 @@
                   "items": {
                     "type": "string",
                     "format": "uuid"
-                  }
+                  },
+                  "maxItems": 100
                 },
                 {
                   "type": "null"
@@ -977,8 +1002,11 @@
                 {
                   "type": "array",
                   "items": {
-                    "type": "string"
-                  }
+                    "type": "string",
+                    "maxLength": 255,
+                    "pattern": "^[^\\x00-\\x1f\\x7f]*$"
+                  },
+                  "maxItems": 100
                 },
                 {
                   "type": "null"
@@ -1082,6 +1110,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 10000,
               "minimum": 1,
               "default": 1,
               "title": "Page"
@@ -1184,6 +1213,8 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 255,
+              "pattern": "^[^\\x00-\\x1f\\x7f]*$",
               "description": "The `external_id` that was defined for the item by the customer that triggered the run.",
               "title": "External Id"
             },
@@ -1196,7 +1227,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -1283,7 +1316,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -1447,6 +1482,9 @@
           "412": {
             "description": "Precondition Failed - Checksum mismatch, resource has been modified"
           },
+          "413": {
+            "description": "Content Too Large - The request body is above 20 MB"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1527,6 +1565,9 @@
           },
           "412": {
             "description": "Precondition Failed - Checksum mismatch"
+          },
+          "413": {
+            "description": "Content Too Large - The request body is above 20 MB"
           },
           "422": {
             "description": "Validation Error",
@@ -2003,7 +2044,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -2055,6 +2098,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 10000,
               "minimum": 1,
               "default": 1,
               "title": "Page"
@@ -2322,7 +2366,9 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 255,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$"
                 },
                 {
                   "type": "null"
@@ -2355,6 +2401,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 10000,
               "minimum": 1,
               "default": 1,
               "title": "Page"
@@ -2730,7 +2777,7 @@
               }
             ],
             "title": "Custom Metadata",
-            "description": "JSON metadata that should be set for the run",
+            "description": "JSON metadata that should be set for the run or item. The size limit is 512000 bytes of JSON text with non-ASCII characters escaped. Nesting is limited to 64 levels. Text must not contain NUL or lone surrogates. Numbers must be finite and between -2^63 and 2^63 - 1.",
             "examples": [
               {
                 "department": "D1",
@@ -2806,7 +2853,8 @@
           "subject_email": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "email"
               },
               {
                 "type": "null"
@@ -2910,7 +2958,7 @@
           },
           "mime_type": {
             "type": "string",
-            "pattern": "^\\w+\\/\\w+[-+.|\\w+]+\\w+$",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$",
             "title": "Mime Type",
             "examples": [
               "image/tiff"
@@ -2934,6 +2982,7 @@
         "properties": {
           "name": {
             "type": "string",
+            "maxLength": 255,
             "title": "Name",
             "description": "Name of the input artifact, as declared by the application version. The valid names for a version are the `input_artifacts[].name` values returned by `GET /v1/applications/{application_id}/versions/{version}`. For HETA this is `\"whole_slide_image\"`.",
             "examples": [
@@ -2946,7 +2995,7 @@
             "minLength": 1,
             "format": "uri",
             "title": "Download Url",
-            "description": "[Signed URL](https://cloud.google.com/cdn/docs/using-signed-urls) to the input artifact file. The URL should be valid for at least 6 days from the payload submission time. The URL must use `https`, must name a public host (no IP address, no `localhost`, no `.internal` or `.local` name), and must not contain user info. The URL may contain only the characters `A-Za-z0-9` and `-._~%/?&=:+`.",
+            "description": "[Signed URL](https://cloud.google.com/cdn/docs/using-signed-urls) to the input artifact file. The URL should be valid for at least 6 days from the payload submission time. The URL must use `https`, must name a public host (no IP address, no `localhost`, no `.internal` or `.local` name), and must not contain user info. The URL may contain only the characters `A-Za-z0-9` and `-._~%/?&=:+`. The host must resolve to public addresses. The decoded URL must not contain control characters.",
             "examples": [
               "https://example.com/case-no-1-slide.tiff"
             ]
@@ -2955,7 +3004,7 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Metadata",
-            "description": "The metadata of the artifact, as required by the application version. The authoritative JSON schema is `input_artifacts[].metadata_schema` from `GET /v1/applications/{application_id}/versions/{version}`; it rejects unknown properties. The example shown is an HETA snapshot and may lag behind the version you are running — always validate against the schema endpoint.",
+            "description": "The metadata of the artifact, as required by the application version. The authoritative JSON schema is `input_artifacts[].metadata_schema` from `GET /v1/applications/{application_id}/versions/{version}`; it rejects unknown properties. The example shown is an HETA snapshot and may lag behind the version you are running — always validate against the schema endpoint. Nesting is limited to 64 levels. Text must not contain NUL or lone surrogates. Numbers must be finite and between -2^63 and 2^63 - 1.",
             "examples": [
               {
                 "checksum_base64_crc32c": "64RKKA==",
@@ -3038,6 +3087,8 @@
           "external_id": {
             "type": "string",
             "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[\\x21-\\x7E](?:[\\x20-\\x7E]*[\\x21-\\x7E])?$",
             "title": "External Id",
             "description": "Unique identifier for this item within the run. Used for referencing items. Must be unique across all items in the same run",
             "examples": [
@@ -3057,7 +3108,7 @@
               }
             ],
             "title": "Custom Metadata",
-            "description": "Optional JSON custom_metadata to store additional information alongside an item.",
+            "description": "Optional JSON custom_metadata to store additional information alongside an item. Nesting is limited to 64 levels. Text must not contain NUL or lone surrogates. Numbers must be finite and between -2^63 and 2^63 - 1.",
             "examples": [
               {
                 "case": "abc"
@@ -3069,8 +3120,9 @@
               "$ref": "#/components/schemas/InputArtifactCreationRequest"
             },
             "type": "array",
+            "maxItems": 100,
             "title": "Input Artifacts",
-            "description": "List of input artifacts for this item. For HETA, typically contains one artifact (the slide image)",
+            "description": "List of input artifacts for this item. Each input artifact that the application version declares must occur exactly once.",
             "examples": [
               [
                 {
@@ -3494,7 +3546,7 @@
           },
           "mime_type": {
             "type": "string",
-            "pattern": "^\\w+\\/\\w+[-+.|\\w+]+\\w+$",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$",
             "title": "Mime Type",
             "examples": [
               "application/vnd.apache.parquet"
@@ -3638,8 +3690,6 @@
         "type": "string",
         "enum": [
           "run",
-          "item",
-          "output_artifact",
           "share_token"
         ],
         "title": "ResourceType"
@@ -3648,6 +3698,7 @@
         "properties": {
           "application_id": {
             "type": "string",
+            "maxLength": 1024,
             "title": "Application Id",
             "description": "Unique ID for the application to use for processing",
             "examples": [
@@ -3657,7 +3708,8 @@
           "version_number": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 64
               },
               {
                 "type": "null"
@@ -3680,7 +3732,7 @@
               }
             ],
             "title": "Custom Metadata",
-            "description": "Optional JSON metadata to store additional information alongside the run",
+            "description": "Optional JSON metadata to store additional information alongside the run. Deprecated: if `scheduling` omits them, the platform reads `sdk.scheduling.due_date` and `sdk.scheduling.deadline` one time, at run creation. Nesting is limited to 64 levels. Text must not contain NUL or lone surrogates. Numbers must be finite and between -2^63 and 2^63 - 1.",
             "examples": [
               {
                 "department": "D1",
@@ -3716,13 +3768,14 @@
               }
             ],
             "title": "Callback Context",
-            "description": "Opaque JSON object for caller-supplied correlation data. Stored verbatim and echoed in state-change events. Max 1024 bytes after JSON serialization."
+            "description": "Opaque JSON object for caller-supplied correlation data. Stored verbatim and echoed in state-change events. Max 1024 bytes after JSON serialization. Nesting is limited to 64 levels. Text must not contain NUL or lone surrogates. Numbers must be finite and between -2^63 and 2^63 - 1."
           },
           "items": {
             "items": {
               "$ref": "#/components/schemas/ItemCreationRequest"
             },
             "type": "array",
+            "maxItems": 10000,
             "minItems": 1,
             "title": "Items",
             "description": "List of items (slides) to process. Each item represents a whole slide image (WSI) with its associated metadata and artifacts",
@@ -4183,15 +4236,8 @@
             "title": "Created At"
           },
           "expires_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "date-time",
             "title": "Expires At"
           },
           "revoked": {
@@ -4223,15 +4269,8 @@
             "title": "Created At"
           },
           "expires_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "date-time",
             "title": "Expires At"
           },
           "revoked": {
